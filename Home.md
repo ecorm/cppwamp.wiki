@@ -3,12 +3,12 @@ CppWAMP Wiki
 
 Installation
 -------------
-- [[Using as a Header-Only Library|Header-Only Use]]
-- [Building Library, Unit Tests, and Examples](./building)
+- [Using as a Header-Only Library](./Header-Only-Use)
+- [Building Library, Unit Tests, and Examples](./Building)
 
 Documentation
 -------------
-- [Tutorial](./tutorial)
+- [Tutorial](./Tutorial)
 - [Reference Documentation](http://ecorm.github.io/cppwamp/doc/index.html)
 
 * * *
