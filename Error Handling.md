@@ -4,8 +4,8 @@
              (See accompanying file LICENSE_1_0.txt or copy at
                     http://www.boost.org/LICENSE_1_0.txt)
 ---------------------------------------------------------------------------- -->
-Error Handling with Couroutines
-===============================
+
+This page describes how error handling is done using the coroutine-based API.
 
 Exceptions
 ----------

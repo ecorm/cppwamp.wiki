@@ -4,8 +4,6 @@
              (See accompanying file LICENSE_1_0.txt or copy at
                     http://www.boost.org/LICENSE_1_0.txt)
 ---------------------------------------------------------------------------- -->
-Connectors
-==========
 
 `Connector` is the abstract base class for objects that can establish client transport endpoints.
 

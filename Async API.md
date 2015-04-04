@@ -4,8 +4,6 @@
              (See accompanying file LICENSE_1_0.txt or copy at
                     http://www.boost.org/LICENSE_1_0.txt)
 ---------------------------------------------------------------------------- -->
-Asynchronous Client API
-=======================
 
 The `wamp::Client` class provides an asynchronous API that should be familiar to those who have used Boost.Asio. Wherever `CoroClient` expects an yield context parameter, `Client` instead expects a callable entity that is invoked when the asynchronous operation is completed.
 

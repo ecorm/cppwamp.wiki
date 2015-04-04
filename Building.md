@@ -5,8 +5,7 @@
                     http://www.boost.org/LICENSE_1_0.txt)
 ---------------------------------------------------------------------------- -->
 
-Building Library, Unit Tests, and Examples
-==========================================
+This page describes how to build the library, unit tests, and examples.
 
 Dependencies
 ------------
