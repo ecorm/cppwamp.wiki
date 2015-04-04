@@ -210,7 +210,7 @@ as well as the following linker flags:
 Note that `-lboost_coroutine` and `-lboost_context` are not required if you're not using the coroutine-based client API.
 
 If you prefer to use CppWAMP as a header-only library, please use these
-[options](./usingheaderonly.md/#headeronlyopts) instead.
+[options](./Header-Only-Use/#headeronlyopts) instead.
 
 5. Running Unit Tests
 ---------------------

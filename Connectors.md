@@ -106,4 +106,4 @@ auto client = Client::create({tcpJson, tcpPack});
 
 * * *
 
-Next: [Session Management using Coroutines](./sessions.md)
+Next: [Session Management using Coroutines](./Sessions)

@@ -157,4 +157,4 @@ client->subscribe<Args>("sensorSampled", &onSensorSampled, yield);
 
 * * *
 
-Next: [Asynchronous Client API](./async.md)
+Next: [Asynchronous Client API](./Async-API)

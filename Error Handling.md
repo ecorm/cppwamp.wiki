@@ -84,4 +84,4 @@ Note that `CoroErrcClient` will still throw `error::Logic` exceptions whenever p
 
 * * *
 
-Next: [Remote Procedure Calls](./rpc.md)
+Next: [Remote Procedure Calls](./RPC)
