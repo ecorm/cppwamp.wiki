@@ -4,10 +4,8 @@
              (See accompanying file LICENSE_1_0.txt or copy at
                     http://www.boost.org/LICENSE_1_0.txt)
 ---------------------------------------------------------------------------- -->
-Session Management using Coroutines
-===================================
 
-Because it makes things easier to demonstrate, the following examples will use the coroutine-based client API. The asynchronous client API will be covered later in another topic.
+Because it makes things easier to demonstrate, the following tutorial pages will use the coroutine-based client API. The asynchronous client API is covered in [Async API].
 
 Creating the Client Interface
 -----------------------------
