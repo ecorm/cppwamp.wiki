@@ -105,16 +105,16 @@ ls stage/lib
 
 Start the `cmake-gui` tool, and tell it where cppwamp was cloned, as well as the directory where to build the binaries.
 
-![cmake_gui paths](images/cmake-gui-paths.png)
+![cmake_gui paths](./images/cmake-gui-paths.png)
 
 Click the _Configure_ button. When asked if it should create the build directory, click _Yes_. cmake-gui will them prompt you for the generator to use for this project. On Unix systems, you may choose _Unix Makefiles_ and
 _Use default native compilers_. For other systems, please make the appropriate choices.
 
-![cmake_gui generator](images/cmake-gui-generator.png)
+![cmake_gui generator](./images/cmake-gui-generator.png)
 
 Once the generator settings have been selected, click _Finish_. cmake-gui will then show customizable build variables, highlighted in red. You may check the _Grouped_ checkbox to group these variables by name:
 
-![cmake_gui variables](images/cmake-gui-variables.png)
+![cmake_gui variables](./images/cmake-gui-variables.png)
 
 Verify that all of the variables under `PATH` correspond to the correct directories where the third-parties libraries are located. If you prefer to build a static library instead of a shared library, uncheck the
 `BUILD_SHARED_LIBS` checkbox.
