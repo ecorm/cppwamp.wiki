@@ -10,7 +10,7 @@ This page describes how error handling is done using the coroutine-based API.
 Exceptions
 ----------
 
-Whenever a `CoroClient` operation fails, it throws an `error::Wamp` exception. `error::Wamp` derives from [`std::system_error`][system_error], thus it contains a [`std::error_code`][error_code] that represents the cause of the error.
+Whenever a `CoroSession` operation fails, it throws an `error::Failure` exception. `error::Failure` derives from [`std::system_error`][system_error]. `error::Failure` therefore contains a [`std::error_code`][error_code] that represents the cause of the error.
 
 [system_error]: http://en.cppreference.com/w/cpp/error/system_error
 [error_code]: http://en.cppreference.com/w/cpp/error/error_code
@@ -21,22 +21,24 @@ auto tcp = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
 
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto client = CoroClient<>::create(tcp);
+    auto session = CoroSession<>::create(tcp);
     try
     {
-        client->connect(yield);
-        SessionId sid = client->join("somerealm", yield);
+        session->connect(yield);
+        session->join("somerealm", yield);
         // etc.
     }
-    catch (const error::Wamp& e)
+    catch (const error::Failure& e)
     {
         // Print a message describing the error
         std::cerr << e.what() << "\n";
 
         // Obtain the std::error_code associated with the exception
         auto ec = e.code();
-        if (ec == WampErrc::noSuchRealm)
+        if (ec == SessionErrc::noSuchRealm)
             std::cerr << "The realm doesn't exist\n";
+        else
+            std::cerr << "Unexpected error: " << ec << "\n";
     }
 });
 
@@ -51,7 +53,7 @@ An error code can either belong to [`std::generic_category`][generic_category], 
 
 Error category            | Values                | Used for reporting
 ------------------------- | ----------------------| ------------------
-`wamp::WampCategory`      | `wamp::WampErrc`      | WAMP layer errors
+`wamp::SessionCategory`   | `wamp::SessionErrc`   | WAMP session errors
 `wamp::ProtocolCategory`  | `wamp::ProtocolErrc`  | invalid WAMP messages
 `wamp::TransportCategory` | `wamp::TransportErrc` | general transport layer errors
 `wamp::RawsockCategory`   | `wamp::RawsockErrc`   | raw socket transport errors
@@ -59,18 +61,17 @@ Error category            | Values                | Used for reporting
 
 [generic_category]: http://en.cppreference.com/w/cpp/error/generic_category
 
-CoroErrcClient API
-------------------
+Passing an Error Code Pointer
+-----------------------------
 
-If you prefer that operations return error codes instead of throwing exceptions, you may use the `CoroErrcClient` API instead. `CoroErrcClient` is the same as `CoroClient`, except that operations which can fail take an additional
-`std::error_code` parameter by reference.
+If you prefer that operations return error codes instead of throwing exceptions, you may pass a `std::error_code` pointer as the last argument in `CoroSession` member functions. If a runtime error occurs, `CoroSession` will set the pointer-to error code, instead of throwing an `error::Failure exception`.
 
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto client = CoroErrcClient<>::create(tcp);
+    auto session = CoroSession<>::create(tcp);
     std::error_code ec;
-    client->connect(yield, ec);
+    session->connect(yield, &ec);
     if (ec)
     {
         std::cerr << "Error: " << ec << "\n";
@@ -80,7 +81,7 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 
 ```
 
-Note that `CoroErrcClient` will still throw `error::Logic` exceptions whenever preconditions are not met. Preconditions for API functions are listed in the [reference documentation](http://ecorm.github.io/cppwamp/doc/index.html).
+Note that `CoroSession` will always throw `error::Logic` exceptions whenever preconditions are not met, whether or not a `std::error_code` pointer was passed in. Preconditions for API functions are listed in the [reference documentation](http://ecorm.github.io/cppwamp/doc/index.html).
 
 * * *
 

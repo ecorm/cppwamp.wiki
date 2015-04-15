@@ -8,10 +8,9 @@
 This tutorial is divided into several parts:
 
 1. [Variants](./Variants) &ndash; A `Variant` mimics a dynamic Javascript variable.
-2. [Args](./Args) &ndash; An `Args` object bundles variants into positional and/or keyword arguments.
-3. [Connectors](./Connectors) &ndash; A `Connector` is used for establishing client transport endpoints.
-4. [Session Management using Coroutines](./Sessions) &ndash; How to establish a WAMP session using the coroutine-based client API.
-5. [Error Handling with Couroutines](./Error-Handling) &ndash; How to handle runtime errors when using the coroutine-based client API.
-6. [Remote Procedure Calls](./RPC) &ndash; How to register and invoke remote procedure calls.
-7. [Publish/Subscribe](./Pub-Sub) &ndash; How to publish and subscribe to event topics.
-8. [Asynchronous Client API](./Async-API) &ndash; How to use the asynchronous client API.
+2. [Connectors](./Connectors) &ndash; A `Connector` is used for establishing client transport endpoints.
+3. [Session Management using Coroutines](./Sessions) &ndash; How to establish a WAMP session using the coroutine-based client API.
+4. [Error Handling with Couroutines](./Error-Handling) &ndash; How to handle runtime errors when using the coroutine-based client API.
+5. [Remote Procedure Calls](./RPC) &ndash; How to register and invoke remote procedure calls.
+6. [Publish/Subscribe](./Pub-Sub) &ndash; How to publish and subscribe to event topics.
+7. [Asynchronous Client API](./Async-API) &ndash; How to use the asynchronous client API.

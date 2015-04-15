@@ -8,94 +8,85 @@
 Publishing Events
 -----------------
 
-The `publish` operation is used to publish events related to a topic. There are two kinds of `publish` overloads: one that takes an `Args` bundle, and another that doesn't. The latter overload is used when there are no arguments associated with an event.
+The `publish` operation is used to publish events related to a topic. It takes a `Pub` object as a parameter, which contains the following information related to the publication:
+
+- the topic URI to publish under,
+- positional `Variant` arguments, if applicable,
+- an `Object` containing keyword arguments, if applicable, and,
+- an _Options_ dictionary for advanced WAMP features
 
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto client = CoroClient<>::create(tcp);
-    client->connect(yield);
-    client->join("somerealm", yield);
+    auto session = CoroSession<>::create(tcp);
+    session->connect(yield);
+    session->join("somerealm", yield);
 
-    // Publish an event with no arguments
-    client->publish("topic");
+    // Publish a publication with no arguments
+    session->publish(Pub("topic"));
 
-    // Publish an event with two positional arguments
-    client->publish("topic", {12, "foo"});
+    // Publish a publication with two positional arguments
+    session->publish(Pub("topic").withArgs({12, "foo"}), yield);
 
-    // Publish an event with a single keyword argument
-    client->publish("topic", {withPairs, { {"name", "John"} }});
+    // Publish a publication with a single keyword argument.
+    // Also enable the `disclose_me` advanced feature.
+    session->publish( Pub("topic").withKwargs({{"name", "John"}})
+                                  .withDiscloseMe() );
 });
 ```
 
-The above uses a non-blocking publish, which enqueues the event for transmission. If you need to obtain the publication ID of a published event, then you need to use the "blocking" versions that take a yield context:
+The above uses a non-blocking publish, which enqueues the publication for transmission. If you need to obtain the publication ID of a published event, then you need to use the "blocking" version that takes a yield context:
 
 ```c++
-PublicationId pid = client->publish("topic", {12, "foo"}, yield);
+PublicationId pid = session->publish(Pub("topic").withArgs({12, "foo"}),
+                                     yield);
 ```
 
 Event Slots
-----------
+-----------
 
-CppWamp allows you to register callback functions that will be executed whenever an event with a certain topic is received from a broker. Such callback functions are named _event slots_. Event slots can be any callable entity that
-can be stored into a [`std::function`][stdfunction]:
+CppWamp allows you to register callback functions that will be executed whenever an event with a certain topic is received from a broker. Such callback functions are named _event slots_. Event slots can be any callable entity that can be stored into a [`std::function`][stdfunction]:
 - free functions,
 - member functions (via [`std::bind`][stdbind]),
-- function objects, or,
-- lambdas.
+- function objects,
+- lambdas, etc.
 
 [stdfunction]: http://en.cppreference.com/w/cpp/utility/functional/function
 [stdbind]: http://en.cppreference.com/w/cpp/utility/functional/bind
 
-Subscribing to Parameterless (_void_) Events
---------------------------------------------
+Subscribing to Dynamically-Typed Events
+---------------------------------------
 
-A _void_ event is an event that does not have an arguments payload. An event slot handling such an event must have the following signature:
+`subscribe()` is used to register an event slot for a given topic. `subscribe` returns a reference-counting shared pointer to a `Subscription` object. When the shared pointer's reference count reaches zero, the subscription is automatically unsubscribed. This reference counting scheme is provided to help automate the lifetime management of event subscriptions using RAII techniques.
+
+Note that subscriptions can be manually unsubscribed via `Subscription::unsubscribe`. Duplicate unsubscriptions are safely ignored by the library.
+
+For some topics, it may not be possible to know the number and types of the arguments passed by the remote publisher. For these situations, the following form of the `subscribe` method is used:
 ```c++
-void handler(wamp::PublicationId)
+Subscription::Ptr sub = subscribe(Topic("name"), slot, yield);
 ```
-where `wamp::PublicationId` is an ephemeral numeric ID associated with that particular event publication.
+where:
+- `Subscription::Ptr` is a shared pointer to a `Subscription` object, thereafter used to manage the subscription's lifetime
+- `Topic` is an object containing the topic URI, plus other optional information related to advanced WAMP features
+- _slot_ has the signature:
+   ```c++
+   void handler(wamp::Event)
+   ```
 
-`subscribe<void>()` is used to register a parameterless event handler for a given topic. `subscribe` returns a reference-counting `Subscription` handle. Every time a copy of this handle is made, the reference count increases.
-Conversely, every time a bound `Subscription` handle is destroyed, the reference count decreases. When the reference count reaches zero, the topic is automatically unsubscribed. This reference counting scheme is provided to help
-automate the management of event subscriptions using RAII techniques.
-
-Note that event topics can be manually unsubscribed via `Subscription::unsubscribe`. Duplicate unsubscriptions are safely ignored by the library.
-
-The following example demonstrates the subscription and automatic unsubscription of an event topic:
-
+Example:
 ```c++
-// The event slot to be used for the "sensorReady" topic
-void onSensorReady(PublicationId pid)
+void onSensorSampled(Event event)
 {
-    std::cout << "Sensor is ready. Publication ID: " << pid << "\n";
-    // Handle event...
+    float value = 0;
+    event.args().convertTo(value); // throws if conversion fails
+    std::cout << "Sensor sample value: " << value << "\n";
 }
 
-boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
-{
-    auto publisher = CoroClient<>::create(tcp);
-    auto subscriber = CoroClient<>::create(tcp);
-    // Make publisher and subscriber join the same WAMP realm...
-
-    // Start a limited scope to demonstrate automatic unsubscription
-    {
-        // Subscribe to the topic
-        Subscription sub = subscriber->subscribe<void>(
-            "sensorReady",  // The topic to subscribe to
-            &onSensorReady, // The event slot to invoke for this topic
-            yield
-        );
-
-        // Publish to the topic
-        publisher->publish("sensorReady");
-
-        // 'sub' handle goes out of scope here
-    }
-
-    // When the subscription handle reference count reaches zero, it
-    // automatically unsubscribes from the topic.
-});
+// Within coroutine
+auto sub = session->subscribe(
+    Topic("sensor.").usingPrefixMatch(),
+    &onSensorSampled,
+    yield);
 ```
 
 Subscribing to Statically-Typed Events
@@ -103,57 +94,32 @@ Subscribing to Statically-Typed Events
 
 Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the following form of the `subscribe` method is used:
 ```c++
-subscribe<StaticTypeList...>("topic", slot, yield);
+Subscription::Ptr sub =
+    subscribe<StaticTypeList...>(Topic("name"), slot, yield);
 ```
 where:
+- `Subscription::Ptr` is a shared pointer to a `Subscription` object, thereafter used to manage the subscription's lifetime
 - _StaticTypeList..._ is a parameter pack of static types
+- `Topic` is an object containing the topic URI, plus other optional information related to advanced WAMP features
 - _slot_ has the signature:
    ```c++
-   void handler(wamp::PublicationId, StaticTypeList...)
+   void handler(wamp::Event, StaticTypeList...)
    ```
 
 Example:
 ```c++
-void onSensorSampled(PublicationId, float value)
+void onSensorSampled(Event event, float value)
 {
     std::cout << "Sensor sample value: " << value << "\n";
-    // Handle event...
 }
 
 // Within coroutine
-client->subscribe<float>("sensorSampled", &onSensorSampled, yield);
-//                ^^^^^
-//                Note that this type matches the one in the
-//                `onSensorSampled` signature
+auto sub = session->subscribe<float>("sensorSampled", &onSensorSampled, yield);
+//                            ^^^^^
+//                Note that this type matches the one in onSensorSampled
+//                (after the Event parameter)
 ```
 
-Subscribing to Dynamically-Typed Events
----------------------------------------
-
-For some  topics, it may not be possible to know the number and types of the arguments passed by the remote publisher. For these situations, the following form of the `subscribe` method is used:
-```c++
-subscribe<Args>("topic", slot, yield);
-```
-where:
-- `Args` is a bundle of dynamic arguments (positional and/or keyword)
-- _slot_ has the signature:
-   ```c++
-   void handler(wamp::PublicationId, Args)
-   ```
-
-Example:
-```c++
-void onSensorSampled(PublicationId, Args args)
-{
-    float value = 0;
-    args.to(value); // throws if conversion fails
-    std::cout << "Sensor sample value: " << value << "\n";
-    // Handle event...
-}
-
-// Within coroutine
-client->subscribe<Args>("sensorSampled", &onSensorSampled, yield);
-```
 
 * * *
 

@@ -34,13 +34,13 @@ Msgpack    | `wamp::Msgpack::id()` | `<cppwamp/msgpack.hpp>`
 
 Connectors must be created on the heap using the `create` factory method, as shown in the examples below. `create` will return a `std::shared_ptr` to the newly created connector.
 
-After you have created one or more connectors, you pass them to the client API. The client interface will then use these connectors while establishing a transport connection to the router.
+After you have created one or more connectors, you pass them to the session API. The session object will then use these connectors while establishing a transport connection to the router.
 
 Creating a TCP Raw Socket Connector
 -----------------------------------
 
 ```c++
-#include <cppwamp/client.hpp>
+#include <cppwamp/session.hpp>
 #include <cppwamp/json.hpp>
 #include <cppwamp/tcpconnector.hpp>
 using namespace wamp;
@@ -54,18 +54,18 @@ auto tcp = TcpConnector::create(
     RawsockMaxLength::kB_64 // Limit received messages to 64 kilobytes
     );
 
-// Create a `Client` object which will later use the above connector when
+// Create a `Session` object which will later use the above connector when
 // establishing a transport connection.
-auto client = Client::create(tcp);
+auto session = Session::create(tcp);
 ```
 
 Creating a Unix Domain Socket Connector
 ---------------------------------------
 
 ```c++
-#include <cppwamp/client.hpp>
-#include <cppwamp/udsconnector.hpp>
+#include <cppwamp/session.hpp>
 #include <cppwamp/msgpack.hpp>
+#include <cppwamp/udsconnector.hpp>
 using namespace wamp;
 
 IoService iosvc; // IoService is an alias to boost::asio::io_service
@@ -76,20 +76,19 @@ auto uds = UdsConnector::create(
     RawsockMaxLength::MB_1 // Limit received messages to 1 megabyte
     );
 
-// Create a `Client` object which will later use the above connector when
+// Create a `Session` object which will later use the above connector when
 // establishing a transport connection.
-auto client = Client::create(uds);
+auto session = Session::create(uds);
 ```
 
 Combining Connectors
 --------------------
 
-More than one `Connector` can be passed to a client object. In such cases, the client will successively attempt to establish a transport connection with each of the connectors until one succeeds. This allows you to specify "fallback"
-transports if the primary one fails to establish.
+More than one `Connector` can be passed to a session object. In such cases, the session will successively attempt to establish a transport connection with each of the connectors until one succeeds. This allows you to specify "fallback" transports if the primary one fails to establish.
 
-To achieve this, you must pass a `std::vector` of `Connector` shared pointers while creating client objects. The following example uses two `TcpConnector` objects, each specifying a different serializer:
+To achieve this, you must pass a `std::vector` of `Connector` shared pointers while creating session objects. The following example uses two `TcpConnector` objects, each specifying a different serializer:
 ```c++
-#include <cppwamp/client.hpp>
+#include <cppwamp/session.hpp>
 #include <cppwamp/json.hpp>
 #include <cppwamp/msgpack.hpp>
 #include <cppwamp/tcpconnector.hpp>
@@ -99,9 +98,9 @@ IoService iosvc;
 auto tcpJson = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
 auto tcpPack = TcpConnector::create(iosvc, "localhost", 8001, CodecId::msgpack);
 
-// Create a `Client` object which will later use both of the above connectors
+// Create a `Session` object which will later use both of the above connectors
 // (in succession) when establishing a transport connection.
-auto client = Client::create({tcpJson, tcpPack});
+auto session = Session::create({tcpJson, tcpPack});
 ```
 
 * * *

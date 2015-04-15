@@ -8,28 +8,37 @@
 Calling RPCs
 ------------
 
-The `call` operation is used to call remote procedures. There are two `call` overloads: one that takes an `Args` bundle, and another that doesn't. The latter overload is used when the remote procedure does not expect any arguments. For either overload, `call` returns an `Args` object, which contains the results returned by the remote procedure.
+The `call` operation is used to call remote procedures. It takes an `Rpc` object as a parameter, which contains the following information related to the call:
+
+- the procedure URI to call,
+- positional `Variant` arguments, if applicable,
+- an `Object` containing keyword arguments, if applicable, and,
+- an _Options_ dictionary for advanced WAMP features
+
+`call` returns a `Result` object, which contains the result payload and other details returned by the callee.
 
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto client = CoroClient<>::create({tcpJson, tcpPack});
-    client->connect(yield);
-    client->join("somerealm", yield);
+    auto session = CoroSession<>::create({tcpJson, tcpPack});
+    session->connect(yield);
+    session->join("somerealm", yield);
 
     // Call a remote procedure that takes no arguments
-    Args result = client->call("getElapsed", yield);
-    Int elapsed = 0;
-    result.to(elapsed); // Will throw error::Conversion if conversion fails
+    Result result = session->call(Rpc("getElapsed"), yield);
+    int elapsed = 0;
+    result.convertTo(elapsed); // Will throw error::Conversion if conversion fails
     std::cout << "The elapsed number of seconds is " << elapsed << "\n";
 
     // Call a remote procedure that takes two positional arguments
-    auto sum = client->call("add", {12, 34}, yield);
+    auto sum = session->call(Rpc("add").withArgs({12, 34}), yield);
     std::cout << "12 + 34 is " << sum[0] << "\n";
 
     // Call a remote procedure that takes a single keyword argument and does
-    // not return any result.
-    client->call("setProperty", {withPairs, { {"name", "John"} }}, yield);
+    // not return any result. Also enable the `disclose_me` advanced feature.
+    session->call( Rpc("setProperties").withKwargs({{"name", "John"}})
+                                       .withDiscloseMe(),
+                   yield );
 });
 ```
 
@@ -39,85 +48,61 @@ Call Slots
 CppWamp allows you to register callback functions that will be executed whenever a procedure with a certain name is invoked remotely by a dealer. Such callback functions are named _call slots_. Call slots can be any callable entity that can be stored into a [`std::function`][stdfunction]:
 - free functions,
 - member functions (via [`std::bind`][stdbind]),
-- function objects, or,
-- lambdas.
+- function objects,
+- lambdas, etc.
 
 [stdfunction]: http://en.cppreference.com/w/cpp/utility/functional/function
 [stdbind]: http://en.cppreference.com/w/cpp/utility/functional/bind
 
-Registering Parameterless (_void_) Procedures
----------------------------------------------
+Registering Dynamically-Typed Procedures
+----------------------------------------
 
-A _void_ procedure is an RPC that does not expect any arguments. A call slot handling such a procedure must have the following signature:
-```c++
-void procedure(wamp::Invocation)
-```
-where `wamp::Invocation` is an object that provides the means for returning a `YIELD` or `ERROR` result back to the remote caller.
-
-`enroll<void>()` is used to register a parameterless RPC. `enroll` returns a reference-counting `Registration` handle. Every time a copy of this handle is made, the reference count increases. Conversely, every time a bound
-`Registration` handle is destroyed, the reference count decreases. When the reference count reaches zero, the RPC is automatically unregistered. This reference counting scheme is provided to help automate the management of RPC
+`enroll()` is used to register a remote procedure call slot. `enroll` returns a reference-counting shared pointer to a `Registration` object. When the shared pointer's reference count reaches zero, the RPC is automatically unregistered. This reference counting scheme is provided to help automate the lifetime management of RPC
 registrations using RAII techniques.
 
-Note that RPCs can be manually unregistered via `Registration::unregister`. Duplicate unregistrations are safely ignored by the library.
+Note that RPCs can also be manually unregistered via `Registration::unregister`. Duplicate unregistrations are safely ignored by the library.
 
-The following example demonstrates the registering and automatic unregistering of a remote procedure call:
-
+For some remote procedures, it may not be possible to know the number and types of the arguments passed in by the remote callee. For these situations, the following form of the `enroll` method is used:
 ```c++
-// The call slot to be used for the "getDiceRoll" RPC
-void getDiceRoll(Invocation inv)
+Registration::Ptr reg = session->enroll(Procedure("name"), slot, yield);
+```
+where:
+- `Registration::Ptr` is a shared pointer to a `Registration` object, thereafter used to manage the registration's lifetime
+- `Procedure` is an object containing the procedure URI, plus other optional information related to advanced WAMP features
+- _slot_ has the signature:
+   ```c++
+   void procedure(wamp::Invocation)
+   ```
+
+Example:
+```c++
+void addToCart(Invocation inv)
 {
-    int num = std::rand() % 6;
-    inv.yield({num}); // Send result back to the remote caller
+    std::string item;
+    int cost;
+    inv.args().convertTo(item, cost); // throws if conversions fail
+    // Process invocation...
+    inv.yield(); // Send an empty result back to caller
 }
 
-boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
-{
-    auto callee = CoroClient<>::create(tcp);
-    auto caller = CoroClient<>::create(tcp);
-    // Make caller and callee join the same WAMP realm...
-
-    // Start a limited scope to demonstrate automatic unregistration
-    {
-        // Register the RPC
-        Registration reg = callee->enroll<void>(
-            "getDiceRoll", // The name of the procedure to register
-            &getDiceRoll,  // The call slot to invoke for this RPC
-            yield
-        );
-
-        // Invoke the RPC
-        auto result = caller->call("getDiceRoll", yield);
-        std::cout << "Dice roll is " << result[0] << "\n";
-
-        // 'reg' handle goes out of scope here
-    }
-
-    // When the registration handle reference count reaches zero, it
-    // automatically unregisters the RPC.
-
-    try
-    {
-        // The following remote procedure call will fail, because 'getDiceRoll'
-        // is no longer registered.
-        auto result = caller->call("getDiceRoll", yield);
-    }
-    catch (const error::Wamp& e)
-    {
-        if (e.code() == WampErrc::noSuchProcedure)
-            std::cerr << "getDiceRoll RPC no longer exists!\n";
-    }
-});
+// Within coroutine
+auto reg = session->enroll(
+    Procedure("addToCart").withDiscloseCaller(),
+    &addToCart,
+    yield);
 ```
 
 Registering Statically-Typed Procedures
 ---------------------------------------
 
-Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the following form of the `enroll` method is used:
+Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the templated overload of `enroll` method is used:
 ```c++
-enroll<StaticTypeList...>("procedure", slot, yield);
+Registration::Ptr reg = session->enroll<StaticTypeList...>(Procedure("name"), slot, yield);
 ```
 where:
+- `Registration::Ptr` is a shared pointer to a `Registration` object, thereafter used to manage the registration's lifetime
 - _StaticTypeList..._ is a parameter pack of static types
+- `Procedure` is an object containing the procedure URI, plus other optional information related to advanced WAMP features
 - _slot_ has the signature:
    ```c++
    void procedure(wamp::Invocation, StaticTypeList...)
@@ -125,66 +110,42 @@ where:
 
 Example:
 ```c++
-void addToCart(Invocation inv, std::string item, int cost)
+void sum(Invocation inv, float x, float y)
 {
-    // Process invocation...
-    inv.yield(result); // Send result to peer
+    float answer = x + y;
+    inv.yield(Result({answer})); // Send result back to caller
 }
 
 // Within coroutine
-client->enroll<std::string, int>("addToCart", &addToCart, yield);
-//             ^^^^^^^^^^^^^^^^
-//             Note that these types match the ones in the `addToCart` signature
-```
-
-Registering Dynamically-Typed Procedures
-----------------------------------------
-
-For some remote procedures, it may not be possible to know the number and types of the arguments passed in by the remote callee. For these situations, the following form of the `enroll` method is used:
-```c++
-enroll<Args>("procedure", slot, yield);
-```
-where:
-- `Args` is a bundle of dynamic arguments (positional and/or keyword)
-- _slot_ has the signature:
-   ```c++
-   void procedure(wamp::Invocation, Args)
-   ```
-
-Example:
-```c++
-void addToCart(Invocation inv, Args args)
-{
-    std::string item;
-    int cost;
-    args.to(item, cost); // throws if conversions fail
-    // Process invocation...
-    inv.yield(result); // Send result to peer
-}
-
-// Within coroutine
-client->enroll<Args>("addToCart", &addToCart, yield);
+session->enroll<float, float>("sum", &sum, yield);
+//              ^^^^^^^^^^^^
+//              Note that these types match the ones in the `sum` signature
+//              (after the Invocation parameter).
 ```
 
 Returning an ERROR Response to a Callee
 ---------------------------------------
-`Invocation::fail` can be used to return an `ERROR` response to a callee. This would happen, for example, when invalid arguments are passed to a dynamically typed remote procedure:
+An `Error` object can be passed to `Invocation::yield`, which sends an `ERROR` response back to the callee. This would be used, for example, when invalid arguments are passed to a dynamically-typed remote procedure:
 
 ```c++
-void addToCart(Invocation inv, Args args)
+void addToCart(Invocation inv)
 {
-    if (args.list.size() != 2)
+    std::string item;
+    int cost = 0;
+    try
     {
-        inv.fail("wamp.error.invalid_argument");
+        inv.args().convertTo(item, cost);
     }
-    else
+    catch (const error::Conversion& e)
     {
-        std::string item;
-        int cost;
-        args.to(item, cost);
-        // Process invocation...
-        inv.yield(result); // Send result to peer
+        // Send an ERROR back to caller
+        inv.yield( Error("wamp.error.invalid_argument")
+                   .withArgs({"expected [String, Int] arguments"}) );
     }
+
+    // Process invocation...
+
+    inv.yield( Result().withArgs({total}) ); // Send result back to caller
 }
 ```
 

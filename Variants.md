@@ -47,7 +47,7 @@ v = Array{123, false, "foo"}; // v becomes an array of variants
 Checking Dynamic Type
 ---------------------
 
-Each `Variant` stores its current dynamic type as a `wamp::TypeId` enumerator. The dynamic type can be checked with `Variant::typeId()` or `Variant::is<T>()`. In addition, `operator bool` can be used to determine if the variant is null.
+Each `Variant` stores its current dynamic type as a `wamp::TypeId` enumerator. The dynamic type can be checked with `Variant::typeId()` or `Variant::is<T>()`. In addition, `operator bool` can be used to determine if a variant is null.
 
 ```c++
 Variant v;    // v starts out being null
@@ -98,6 +98,31 @@ catch (const error::Access& e)
 {
     std::cerr << e.what() << "\n";
 }
+```
+
+Accessing Elements and Members
+------------------------------
+
+For convenience, elements can be accessed directly from array variants, using the `[]` operator with an integer index:
+```c++
+Variant v;
+v[0] = 42;                     // throws error::Access, because v does not contain an Array
+v = Array{42, "foo", false};   // v now contains an Array
+std::cout << v.size() << "\n"; // Prints 3
+std::cout << v[1]] << "\n";    // Prints "foo"
+v[2] = "bar";                  // Assigns string "bar" to third element
+std::cout << v[2]] << "\n";    // Prints "bar"
+std::cout << v[3]] << "\n";    // throws std::out_of_range
+```
+
+For convenience, members can be accessed directly from object variants, using the `[]` operator with a string key:
+```c++
+Variant v;
+// v["key"] = 123;              // throws error::Access, because v does not contain an Object
+v = Object{{"key", "value"}};   // v now contains an Object
+std::cout << v.size() << "\n";  // Prints 1
+v["key"] = 123;                 // Assigns integer 123 to member "key"
+std::cout << v["key"]] << "\n"; // Prints 123
 ```
 
 Conversions
@@ -172,4 +197,4 @@ std::cout << v << "\n"; // Prints "["foo", false, 123]"
 
 * * *
 
-Next: [Args](./Args)
+Next: [Connectors](./Connectors)
