@@ -64,7 +64,7 @@ Error category            | Values                | Used for reporting
 Passing an Error Code Pointer
 -----------------------------
 
-If you prefer that operations return error codes instead of throwing exceptions, you may pass a `std::error_code` pointer as the last argument in `CoroSession` member functions. If a runtime error occurs, `CoroSession` will set the pointer-to error code, instead of throwing an `error::Failure exception`.
+If you prefer that operations return error codes instead of throwing exceptions, you may pass a `std::error_code` pointer as the last argument in `CoroSession` member functions. If a runtime error occurs, `CoroSession` will set the pointed-to error code, instead of throwing an `error::Failure exception`.
 
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)

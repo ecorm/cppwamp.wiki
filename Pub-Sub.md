@@ -54,24 +54,24 @@ CppWamp allows you to register callback functions that will be executed whenever
 [stdfunction]: http://en.cppreference.com/w/cpp/utility/functional/function
 [stdbind]: http://en.cppreference.com/w/cpp/utility/functional/bind
 
-Subscribing to Dynamically-Typed Events
----------------------------------------
+Subscribing to Events
+---------------------
 
-`subscribe()` is used to register an event slot for a given topic. `subscribe` returns a reference-counting shared pointer to a `Subscription` object. When the shared pointer's reference count reaches zero, the subscription is automatically unsubscribed. This reference counting scheme is provided to help automate the lifetime management of event subscriptions using RAII techniques.
-
-Note that subscriptions can be manually unsubscribed via `Subscription::unsubscribe`. Duplicate unsubscriptions are safely ignored by the library.
-
-For some topics, it may not be possible to know the number and types of the arguments passed by the remote publisher. For these situations, the following form of the `subscribe` method is used:
+`subscribe()` is used to register an event slot for a given topic:
 ```c++
-Subscription::Ptr sub = subscribe(Topic("name"), slot, yield);
+Subscription sub = session->subscribe(Topic("name"), slot, yield);
 ```
 where:
-- `Subscription::Ptr` is a shared pointer to a `Subscription` object, thereafter used to manage the subscription's lifetime
-- `Topic` is an object containing the topic URI, plus other optional information related to advanced WAMP features
-- _slot_ has the signature:
-   ```c++
-   void handler(wamp::Event)
-   ```
+- `Subscription` is a lightweight object that can be later used to unsubscribe from the event,
+- `Topic` is an object containing the topic URI, plus other optional information related to advanced WAMP features, and,
+- `slot` is the handler function to be invoked when an event with the given topic is received.
+
+`subscribe` expects a call slot with the following signature:
+```c++
+void function(wamp::Event)
+```
+where:
+- `wamp::Event` is an object containing information and payload arguments related to the event publication.
 
 Example:
 ```c++
@@ -87,23 +87,27 @@ auto sub = session->subscribe(
     Topic("sensor.").usingPrefixMatch(),
     &onSensorSampled,
     yield);
+:::
+// Unsubscribing
+sub.unsubscribe();
 ```
 
 Subscribing to Statically-Typed Events
 --------------------------------------
 
-Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the following form of the `subscribe` method is used:
+Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the `unpackedEvent` template function can be used:
 ```c++
-Subscription::Ptr sub =
-    subscribe<StaticTypeList...>(Topic("name"), slot, yield);
+#include <cppwamp/unpacked.hpp>
+:::
+Subscription sub = subscribe(Topic("name"),
+                             unpackedEvent<StaticTypeList...>(slot),
+                             yield);
 ```
 where:
-- `Subscription::Ptr` is a shared pointer to a `Subscription` object, thereafter used to manage the subscription's lifetime
 - _StaticTypeList..._ is a parameter pack of static types
-- `Topic` is an object containing the topic URI, plus other optional information related to advanced WAMP features
 - _slot_ has the signature:
    ```c++
-   void handler(wamp::Event, StaticTypeList...)
+   void function(wamp::Event, StaticTypeList...)
    ```
 
 Example:
@@ -114,13 +118,58 @@ void onSensorSampled(Event event, float value)
 }
 
 // Within coroutine
-auto sub = session->subscribe<float>("sensorSampled", &onSensorSampled, yield);
-//                            ^^^^^
-//                Note that this type matches the one in onSensorSampled
-//                (after the Event parameter)
+session->subscribe(Topic("sensorSampled"),
+                   unpackedEvent<float>(&onSensorSampled), yield);
+//                               ^^^^^
+//         Note that this type matches the one in onSensorSampled
+//         (following the Event parameter)
 ```
 
+Scoped Subscriptions
+--------------------
+
+A `wamp::ScopedSubscription` object can be used to limit a subscription's lifetime to a particular scope. When a `ScopedSubscription` object is destroyed,
+it automatically unsubscribes the subscription. This helps in automating the
+lifetime management of topic subscriptions using RAII techniques.
+
+Here's an example illustrating how `ScopedSubscription` can be used
+to manage the lifetime of a subscription:
+
+```c++
+struct Observer
+{
+    void onEvent(Event event);
+
+    ScopedSubscription sub;
+}
+
+int main()
+{
+    boost::asio::io_service iosvc;
+    boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
+    {
+        auto session = CoroSession<>::create(connectorList);
+        session->connect(yield);
+        session->join("somerealm", yield);
+
+        {
+            using std::placeholders;
+            Observer observer;
+            observer.sub = session->subscribe(
+                            Topic("sometopic"),
+                            std::bind(&Observer::onEvent, observer, _1),
+                            yield);
+
+        }  // When the 'observer' object leaves this scope, its
+           // ScopedSubscription member gets destroyed. This will
+           // automatically unsubscribe the subscription, thereby avoiding
+           // further member function calls on the deleted 'observer' object.
+    });
+    iosvc.run();
+}
+```
 
 * * *
+For a more in-depth discussion on subscriptions, consult the [Subscriptions](http://ecorm.github.io/cppwamp/doc/_subscriptions.html) page in the reference documentation.
 
 Next: [Asynchronous Client API](./Async-API)

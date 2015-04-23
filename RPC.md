@@ -54,35 +54,36 @@ CppWamp allows you to register callback functions that will be executed whenever
 [stdfunction]: http://en.cppreference.com/w/cpp/utility/functional/function
 [stdbind]: http://en.cppreference.com/w/cpp/utility/functional/bind
 
-Registering Dynamically-Typed Procedures
-----------------------------------------
+Registering Procedures
+----------------------
 
-`enroll()` is used to register a remote procedure call slot. `enroll` returns a reference-counting shared pointer to a `Registration` object. When the shared pointer's reference count reaches zero, the RPC is automatically unregistered. This reference counting scheme is provided to help automate the lifetime management of RPC
-registrations using RAII techniques.
-
-Note that RPCs can also be manually unregistered via `Registration::unregister`. Duplicate unregistrations are safely ignored by the library.
-
-For some remote procedures, it may not be possible to know the number and types of the arguments passed in by the remote callee. For these situations, the following form of the `enroll` method is used:
+`enroll()` is used to register a remote procedure call slot:
 ```c++
-Registration::Ptr reg = session->enroll(Procedure("name"), slot, yield);
+Registration reg = session->enroll(Procedure("name"), slot, yield);
 ```
 where:
-- `Registration::Ptr` is a shared pointer to a `Registration` object, thereafter used to manage the registration's lifetime
-- `Procedure` is an object containing the procedure URI, plus other optional information related to advanced WAMP features
-- _slot_ has the signature:
-   ```c++
-   void procedure(wamp::Invocation)
-   ```
+- `Registration` is a lightweight object that can be later used to unregister the procedure,
+- `Procedure` is an object containing the procedure URI, plus other optional information related to advanced WAMP features, and,
+- `slot` is the handler function to be invoked for the registered RPC.
+
+`enroll` expects a call slot with the following signature:
+```c++
+wamp::Outcome function(wamp::Invocation)
+```
+where:
+- `wamp::Outcome` contains a `wamp::Result` or a `wamp::Error` object to be sent back to the caller, and,
+- `wamp::Invocation` is an object containing information and payload arguments related to the RPC invocation.
 
 Example:
 ```c++
-void addToCart(Invocation inv)
+Outcome addToCart(Invocation inv)
 {
     std::string item;
     int cost;
     inv.args().convertTo(item, cost); // throws if conversions fail
     // Process invocation...
-    inv.yield(); // Send an empty result back to caller
+    int total = ...
+    return {total}; // Send a single positional argument back to the caller
 }
 
 // Within coroutine
@@ -90,45 +91,51 @@ auto reg = session->enroll(
     Procedure("addToCart").withDiscloseCaller(),
     &addToCart,
     yield);
+:::
+// Unregistering
+reg.unregister();
 ```
 
 Registering Statically-Typed Procedures
 ---------------------------------------
 
-Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the templated overload of `enroll` method is used:
+Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the `unpackedRpc` template function can be used:
 ```c++
-Registration::Ptr reg = session->enroll<StaticTypeList...>(Procedure("name"), slot, yield);
+#include <cppwamp/unpacked.hpp>
+:::
+Registration reg = session->enroll(Procedure("name"),
+                                   unpackedRpc<StaticTypeList...>(slot),
+                                   yield);
 ```
 where:
-- `Registration::Ptr` is a shared pointer to a `Registration` object, thereafter used to manage the registration's lifetime
 - _StaticTypeList..._ is a parameter pack of static types
-- `Procedure` is an object containing the procedure URI, plus other optional information related to advanced WAMP features
 - _slot_ has the signature:
    ```c++
-   void procedure(wamp::Invocation, StaticTypeList...)
+   wamp::Outcome function(wamp::Invocation, StaticTypeList...)
    ```
 
 Example:
 ```c++
-void sum(Invocation inv, float x, float y)
+Outcome sum(Invocation inv, float x, float y)
 {
-    float answer = x + y;
-    inv.yield(Result({answer})); // Send result back to caller
+    return {x + y};
 }
 
 // Within coroutine
-session->enroll<float, float>("sum", &sum, yield);
-//              ^^^^^^^^^^^^
-//              Note that these types match the ones in the `sum` signature
-//              (after the Invocation parameter).
+session->enroll(Procedure("sum"),
+                unpackedRpc<float, float>(&sum), yield);
+//                          ^^^^^^^^^^^^
+//  Note that these types match the ones in the `sum` signature
+//  (following the Invocation parameter).
 ```
 
-Returning an ERROR Response to a Callee
----------------------------------------
-An `Error` object can be passed to `Invocation::yield`, which sends an `ERROR` response back to the callee. This would be used, for example, when invalid arguments are passed to a dynamically-typed remote procedure:
+Returning an ERROR Response to the Callee
+-----------------------------------------
+
+An `Error` object can be returned from a call slot, which results in an `ERROR` response being sent back to the callee. This would be used, for example, when invalid arguments are passed to a remote procedure:
 
 ```c++
-void addToCart(Invocation inv)
+Outcome addToCart(Invocation inv)
 {
     std::string item;
     int cost = 0;
@@ -139,16 +146,83 @@ void addToCart(Invocation inv)
     catch (const error::Conversion& e)
     {
         // Send an ERROR back to caller
-        inv.yield( Error("wamp.error.invalid_argument")
-                   .withArgs({"expected [String, Int] arguments"}) );
+        return Error("wamp.error.invalid_argument")
+                     .withArgs({"expected [String, Int] arguments"}) );
+    }
+
+    // Process invocation...
+    int total = ...
+    return {total}; // Send result back to caller
+}
+```
+
+Alternatively, you can throw an `Error` object from a call slot:
+```c++
+Outcome addToCart(Invocation inv)
+{
+    std::string item;
+    int cost = 0;
+    try
+    {
+        inv.args().convertTo(item, cost);
+    }
+    catch (const error::Conversion& e)
+    {
+        // Send an ERROR back to caller
+        throw Error("wamp.error.invalid_argument")
+                     .withArgs({"expected [String, Int] arguments"}) );
     }
 
     // Process invocation...
 
-    inv.yield( Result().withArgs({total}) ); // Send result back to caller
+    int total = ...
+    return {total}; // Send result back to caller
 }
 ```
 
+Scoped Registrations
+--------------------
+
+A `wamp::ScopedRegistration` object can be used to limit a registration's lifetime to a particular scope. When a `ScopedRegistration` object is destroyed, it automatically unregisters the registration. This helps in automating the lifetime management of RPC registrations using RAII techniques.
+
+Here's an example illustrating how `ScopedRegistration` can be used to manage the lifetime of a registration:
+
+```c++
+struct Delegate
+{
+    Outcome rpc(Invocation inv);
+
+    ScopedRegistration reg;
+}
+
+int main()
+{
+    boost::asio::io_service iosvc;
+    boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
+    {
+        auto session = CoroSession<>::create(connectorList);
+        session->connect(yield);
+        session->join("somerealm", yield);
+
+        {
+            using std::placeholders;
+            Delegate delegate;
+            delegate.reg = session->enroll(
+                            Procedure("someprocedure"),
+                            std::bind(&Delegate::rpc, delegate, _1),
+                            yield);
+
+        }  // When the 'delegate' object leaves this scope, its
+           // ScopedRegisration member gets destroyed. This will
+           // automatically unregister the regisration, thereby avoiding
+           // further member function calls on the deleted 'delegate' object.
+    });
+    iosvc.run();
+}
+```
+
+
 * * *
+For a more in-depth discussion on registrations, consult the [Registrations](http://ecorm.github.io/cppwamp/doc/_registrations.html) page in the reference documentation.
 
 Next: [Publish/Subscribe](./Pub-Sub)

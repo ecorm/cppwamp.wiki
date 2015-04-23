@@ -23,7 +23,6 @@ sudo apt-get install cmake cmake-qt-gui
 The following third-party libraries are already bundled with CppWAMP as git submodules, under the `ext` subdirectory:
 
 - [Catch][catch] unit testing framework
-- [Boost.Endian][boost-endian]
 - [Rapidjson][rapidjson]
 - [Msgpack-c][msgpack-c], release [1.0.0][msgpack-c-100] or greater
 
@@ -31,11 +30,13 @@ The above libraries are used in a header-only fashion and do not need to be comp
 
 ### Boost Libraries
 
-You'll also need the following [Boost][boost] libraries (version 1.56 or greater):
+You'll also need the following [Boost][boost] libraries (version 1.58 or greater):
 - Boost.Asio (Header-only)
-- Boost.System (Compiled)
+- Boost.Endian (Header-only)
 - Boost.Coroutine (Compiled)
 - Boost.Context (Compiled)
+- Boost.Thread (Compiled)
+- Boost.System (Compiled)
 
 ### WAMP Router
 
@@ -50,7 +51,6 @@ sudo-apt get install doxygen
 
 [cmake]: http://www.cmake.org
 [catch]: https://github.com/philsquared/Catch
-[boost-endian]: https://github.com/boostorg/endian
 [rapidjson]: https://github.com/miloyip/rapidjson
 [msgpack-c]: https://github.com/msgpack/msgpack-c
 [msgpack-c-100]: https://github.com/msgpack/msgpack-c/releases/tag/cpp-1.0.0
@@ -69,7 +69,7 @@ git clone --recursive https://github.com/ecorm/cppwamp
 
 2. Building Required Boost Libraries
 ------------------------------------
-**If you already have Boost 1.56.0 or greater installed on your system, you may
+**If you already have Boost 1.58.0 or greater installed on your system, you may
 skip this step.**
 
 The following steps will place the Boost libraries under the `cppwamp/ext` subdirectory. Of course, you may install the Boost libraries wherever you want on your system, as long as you tell your compiler where to find those libraries.
@@ -78,16 +78,16 @@ After cloning CppWAMP, navigate to the `cppwamp/ext` subdirectory, download the 
 
 ```bash
 cd cppwamp/ext
-wget http://downloads.sourceforge.net/project/boost/boost/1.57.0/boost_1_57_0.tar.bz2
-tar xjf boost_1_57_0.tar.bz2
-mv boost_1_57_0 boost
+wget http://downloads.sourceforge.net/project/boost/boost/1.58.0/boost_1_58_0.tar.bz2
+tar xjf boost_1_58_0.tar.bz2
+mv boost_1_58_0 boost
 ```
 
-where `1.57.0` can be replaced by a newer version number, if available. Now go to the extracted Boost archive and build the required Boost libraries using the following commands:
+where `1.58.0` can be replaced by a newer version number, if available. Now go to the extracted Boost archive and build the required Boost libraries using the following commands:
 
 ```bash
 cd boost
-./bootstrap.sh --with-libraries=system,coroutine,context
+./bootstrap.sh --with-libraries=coroutine,context,thread,system
 ./b2 -j4
 ```
 
@@ -191,6 +191,7 @@ The generated documentation will be located under `build/doc`, where `build` cor
 After you have built CppWAMP and its dependencies, you may use it in your programs by using the following compiler flags:
 
 - `-std=c++11` (for GCC and Clang compilers)
+- `-pthread` (for GCC and Clang compilers)
 - `-DCPPWAMP_COMPILED_LIB`
 - `-Ipath/to/cppwamp/cppwamp/include`
 - `-Ipath/to/cppwamp/ext/boost`
@@ -205,7 +206,9 @@ as well as the following linker flags:
 - `-lcppwamp`
 - `-lboost_coroutine`
 - `-lboost_context`
+- `-lboost_thread`
 - `-lboost_system`
+- `-lpthread` (for GCC)
 
 Note that `-lboost_coroutine` and `-lboost_context` are not required if you're not using the coroutine-based client API.
 

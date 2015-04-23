@@ -23,6 +23,7 @@ IoService iosvc;
 auto tcpJson = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
 auto tcpPack = TcpConnector::create(iosvc, "localhost", 8001, CodecId::msgpack);
 
+// Create the Session object:
 auto session = CoroSession<>::create({tcpJson, tcpPack});
 ```
 
