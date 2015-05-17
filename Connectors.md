@@ -9,76 +9,92 @@
 
 The library currently supports two types of connectors:
 
-Connector      | Declared in                  | For Transport
--------------- | ---------------------------- | -----------
-`TcpConnector` | `<cppwamp/tcpconnector.hpp>` | TCP raw socket
-`UdsConnector` | `<cppwamp/udsconnector.hpp>` | Unix Domain Socket
+Connector factory                          | Declared in         | For Transport
+------------------------------------------ | ------------------- | -----------
+`connector<TCodec>(AsioService&, TcpHost)` | `<cppwamp/tcp.hpp>` | TCP raw socket
+`connector<TCodec>(AsioService&, UdsPath)` | `<cppwamp/uds.hpp>` | Unix domain socket
 
 The above connectors support raw socket handshaking, introduced in [version e2c4e57][e2c4e57] of the advanced WAMP specification.
 
 [e2c4e57]: https://github.com/tavendo/WAMP/commit/e2c4e5775d89fa6d991eb2e138e2f42ca2469fa8
 
-For WAMP routers that do not yet support handshaking, alternate connectors are available under the `wamp::legacy` namespace:
+For WAMP routers that do not yet support handshaking, alternate connectors are available:
 
-Connector              | Declared in                        | For Transport
----------------------- | ---------------------------------- | -------------
-`legacy::TcpConnector` | `<cppwamp/legacytcpconnector.hpp>` | Legacy TCP raw socket
-`legacy::UdsConnector` | `<cppwamp/legacyudsconnector.hpp>` | Legacy Unix Domain Socket
+Connector factory                                | Declared in         | For Transport
+------------------------------------------------ | ------------------- | -----------
+`legacyConnector<TCodec>(AsioService&, TcpHost)` | `<cppwamp/tcp.hpp>` | Legacy TCP raw socket
+`legacyConnector<TCodec>(AsioService&, UdsPath)` | `<cppwamp/uds.hpp>` | Legacy Unix domain socket
 
-When creating a connector, you must specify which serialization (aka codec) to use for encoding WAMP messages. The following serializers are currently supported:
+When creating a connector, you must specify which codec class (aka serializer) to use for encoding WAMP messages. The following codecs are currently supported:
 
-Serializer | Codec ID              | Declared in
----------- | --------------------- | -----------
-JSON       | `wamp::Json::id()`    | `<cppwamp/json.hpp>`
-Msgpack    | `wamp::Msgpack::id()` | `<cppwamp/msgpack.hpp>`
+Codec   | Codec class     | Declared in
+------- | --------------- | -----------
+JSON    | `wamp::Json`    | `<cppwamp/json.hpp>`
+Msgpack | `wamp::Msgpack` | `<cppwamp/msgpack.hpp>`
 
-Connectors must be created on the heap using the `create` factory method, as shown in the examples below. `create` will return a `std::shared_ptr` to the newly created connector.
+Connectors are created on the heap using the `wamp::connector` factory function, as shown in the examples below. `wamp::connector` returns a `std::shared_ptr` to the newly created `Connector`.
 
 After you have created one or more connectors, you pass them to the session API. The session object will then use these connectors while establishing a transport connection to the router.
 
-Creating a TCP Raw Socket Connector
------------------------------------
+Creating a TCP Raw Socket Connector with the Json codec
+-------------------------------------------------------
 
 ```c++
 #include <cppwamp/session.hpp>
 #include <cppwamp/json.hpp>
-#include <cppwamp/tcpconnector.hpp>
+#include <cppwamp/tcp.hpp>
 using namespace wamp;
 
-IoService iosvc; // IoService is an alias to boost::asio::io_service
-auto tcp = TcpConnector::create(
-    iosvc,          // The I/O service to use for asynchronous operations
-    "127.0.0.1",    // Host address
-    8001,           // Port number (could also be a service name string)
-    CodecId::json,  // Use JSON for message serialization
-    RawsockMaxLength::kB_64 // Limit received messages to 64 kilobytes
-    );
+AsioService iosvc;   // AsioService is an alias to boost::asio::io_service
+auto tcp = connector<Json>(
+    iosvc,           // The I/O service to use for asynchronous operations
+    TcpHost(
+        "127.0.0.1", // Host address
+         8001        // Port number (could also be a service name string)
+     )
+);
 
-// Create a `Session` object which will later use the above connector when
+// Create a `Session` object which shall later use the above connector when
 // establishing a transport connection.
 auto session = Session::create(tcp);
 ```
 
-Creating a Unix Domain Socket Connector
----------------------------------------
+Creating a Unix Domain Socket Connector with the Msgpack codec
+--------------------------------------------------------------
 
 ```c++
 #include <cppwamp/session.hpp>
 #include <cppwamp/msgpack.hpp>
-#include <cppwamp/udsconnector.hpp>
+#include <cppwamp/uds.hpp>
 using namespace wamp;
 
-IoService iosvc; // IoService is an alias to boost::asio::io_service
-auto uds = UdsConnector::create(
-    iosvc,              // The I/O service to use for asynchronous operations
-    "path/to/uds",      // Path name of the Unix domain socket
-    CodecId::msgpack,   // Use msgpack for message serialization
-    RawsockMaxLength::MB_1 // Limit received messages to 1 megabyte
-    );
+AsioService iosvc;         // AsioService is an alias to boost::asio::io_service
+auto uds = connector<Msgpack>(
+    iosvc,                 // The I/O service to use for asynchronous operations
+    UdsPath("path/to/uds") // Path name of the Unix domain socket
+);
 
-// Create a `Session` object which will later use the above connector when
+// Create a `Session` object which shall later use the above connector when
 // establishing a transport connection.
 auto session = Session::create(uds);
+```
+
+Specifying Extra Socket Options
+-------------------------------
+
+The `TcpHost` object allows you to specify extra socket options. See the reference documentation for more details. Please note that `TcpHost` inherits options from `IpOptions` and `RawsockOptions`.
+
+Likewise, the `UdsPath` object also allows you to specify extra socket options.
+
+This snippet below shows how to create a TCP connector with a specified maximum incoming message length, as well as with Nagle's algorithm disabled:
+
+```c++
+auto tcp = connector<Json>(
+    iosvc,
+    TcpHost("127.0.0.1", 8001)
+        .withMaxRxLength(RawsockMaxLength::MB_1)
+        .withNoDelay()
+);
 ```
 
 Combining Connectors
@@ -91,15 +107,15 @@ To achieve this, you must pass a `std::vector` of `Connector` shared pointers wh
 #include <cppwamp/session.hpp>
 #include <cppwamp/json.hpp>
 #include <cppwamp/msgpack.hpp>
-#include <cppwamp/tcpconnector.hpp>
+#include <cppwamp/tcp.hpp>
 using namespace wamp;
 
-IoService iosvc;
-auto tcpJson = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
-auto tcpPack = TcpConnector::create(iosvc, "localhost", 8001, CodecId::msgpack);
+AsioService iosvc;
+auto tcpJson = connector<Json>(iosvc, TcpHost("localhost", 8001));
+auto tcpPack = connector<Msgpack>(iosvc, TcpHost("localhost", 8001));
 
-// Create a `Session` object which will later use both of the above connectors
-// (in succession) when establishing a transport connection.
+// Create a `Session` object which shall later use both of the above
+// connectors (in succession) when establishing a transport connection.
 auto session = Session::create({tcpJson, tcpPack});
 ```
 

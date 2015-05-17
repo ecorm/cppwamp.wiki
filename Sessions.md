@@ -16,12 +16,12 @@ Once one or more Connector objects have been created, they are passed to the `cr
 #include <cppwamp/corosession.hpp>
 #include <cppwamp/json.hpp>
 #include <cppwamp/msgpack.hpp>
-#include <cppwamp/tcpconnector.hpp>
+#include <cppwamp/tcp.hpp>
 using namespace wamp;
 
-IoService iosvc;
-auto tcpJson = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
-auto tcpPack = TcpConnector::create(iosvc, "localhost", 8001, CodecId::msgpack);
+AsioService iosvc;
+auto tcpJson = connector<Json>(iosvc, TcpHost("localhost", 8001));
+auto tcpPack = connector<Msgpack>(iosvc, TcpHost("localhost", 8001));
 
 // Create the Session object:
 auto session = CoroSession<>::create({tcpJson, tcpPack});
@@ -36,9 +36,9 @@ All "blocking" operations of `CoroSession` must be executed within the context o
 context_ must be provided. The following example shows how to spawn a coroutine, and how a yield context is passed to the `connect` and `join` operations.
 
 ```c++
-IoService iosvc;
-auto tcpJson = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
-auto tcpPack = TcpConnector::create(iosvc, "localhost", 8001, CodecId::msgpack);
+AsioService iosvc;
+auto tcpJson = connector<Json>(iosvc, TcpHost("localhost", 8001));
+auto tcpPack = connector<Msgpack>(iosvc, TcpHost("localhost", 8001));
 
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {

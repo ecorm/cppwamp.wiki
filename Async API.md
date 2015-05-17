@@ -14,11 +14,11 @@ The following example shows how to establish a connection using the asynchronous
 ```c++
 #include <cppwamp/session.hpp>
 #include <cppwamp/json.hpp>
-#include <cppwamp/tcpconnector.hpp>
+#include <cppwamp/tcp.hpp>
 using namespace wamp;
 
 IoService iosvc;
-auto tcp = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
+auto tcp = connector<Json>(iosvc, TcpHost("localhost", 8001));
 
 auto session = Session::create(tcp);
 

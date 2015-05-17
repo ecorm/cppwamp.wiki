@@ -17,7 +17,7 @@ Whenever a `CoroSession` operation fails, it throws an `error::Failure` exceptio
 
 ```c++
 IoService iosvc;
-auto tcp = TcpConnector::create(iosvc, "localhost", 8001, CodecId::json);
+auto tcp = TcpConnector::create<Json>(iosvc, {"localhost", 8001});
 
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {

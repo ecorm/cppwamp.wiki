@@ -109,10 +109,10 @@ Variant v;
 v[0] = 42;                     // throws error::Access, because v does not contain an Array
 v = Array{42, "foo", false};   // v now contains an Array
 std::cout << v.size() << "\n"; // Prints 3
-std::cout << v[1]] << "\n";    // Prints "foo"
+std::cout << v[1] << "\n";    // Prints "foo"
 v[2] = "bar";                  // Assigns string "bar" to third element
-std::cout << v[2]] << "\n";    // Prints "bar"
-std::cout << v[3]] << "\n";    // throws std::out_of_range
+std::cout << v[2] << "\n";    // Prints "bar"
+std::cout << v[3] << "\n";    // throws std::out_of_range
 ```
 
 For convenience, members can be accessed directly from object variants, using the `[]` operator with a string key:
@@ -122,7 +122,27 @@ Variant v;
 v = Object{{"key", "value"}};   // v now contains an Object
 std::cout << v.size() << "\n";  // Prints 1
 v["key"] = 123;                 // Assigns integer 123 to member "key"
-std::cout << v["key"]] << "\n"; // Prints 123
+std::cout << v["key"] << "\n"; // Prints 123
+```
+
+Using Variants as Optional Values
+---------------------------------
+
+Because variants can be null, they can be used to contain optional (i.e. nullable) values. The boolean conversion operator is useful for knowing if a variant is currently null:
+```c++
+Variant v = 123;
+if (!v) // Evaluates to false
+    std::cout << "The value is empty\n";
+else
+    std::cout << "The value is " << v << "\n"; // Prints 123
+```
+
+The `valueOr` member function can be used to obtain a fallback value if a variant is null:
+```c++
+Variant name; // v is currently null
+std::cout << "Name is "
+          << name.valueOr<std::string>("anonymous") // Prints "anonymous"
+          << "\n";
 ```
 
 Conversions
@@ -155,8 +175,7 @@ catch (const error::Conversion& e)
 Comparisons
 -----------
 
-`Variant` objects can be compared with each other, or with other values. For the comparison to be equal, both types must match. However, all numeric types are considered to be the same type for comparison purposes (this is to more closely
-match the behavior of the ``===`` operator in Javascript, where it does not distinguish between signed/unsigned or integer/floating-point numbers).
+`Variant` objects can be compared with each other, or with other values. For the comparison to be equal, both types must match. However, all numeric types are considered to be the same type for comparison purposes (this is to more closely match the behavior of the ``===`` operator in Javascript, where it does not distinguish between signed/unsigned or integer/floating-point numbers).
 ```c++
 Variant v; // Starts as null
 Variant w; // Starts as null

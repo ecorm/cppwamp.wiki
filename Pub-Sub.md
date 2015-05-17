@@ -97,7 +97,7 @@ Subscribing to Statically-Typed Events
 
 Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the `unpackedEvent` template function can be used:
 ```c++
-#include <cppwamp/unpacked.hpp>
+#include <cppwamp/unpacker.hpp>
 :::
 Subscription sub = subscribe(Topic("name"),
                              unpackedEvent<StaticTypeList...>(slot),

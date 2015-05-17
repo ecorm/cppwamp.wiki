@@ -85,16 +85,18 @@ After you have obtained CppWAMP and its dependencies, you may use it in your pro
 - `-pthread` (for GCC and Clang compilers)
 - `-Ipath/to/cppwamp/cppwamp/include`
 - `-Ipath/to/cppwamp/ext/boost`
-- `-Ipath/to/cppwamp/ext/msgpack-c/include`
-- `-Ipath/to/cppwamp/ext/rapidjson/include`
+- `-Ipath/to/cppwamp/ext/msgpack-c/include` <sup>\[1\]</sup>
+- `-Ipath/to/cppwamp/ext/rapidjson/include` <sup>\[2\]</sup>
 
 as well as the following linker flags:
 
 - `-Lpath/to/cppwamp/ext/boost/stage/lib`
-- `-lboost_coroutine` <sup>†</sup>
-- `-lboost_context` <sup>†</sup>
-- `-lboost_thread` <sup>†</sup>
+- `-lboost_coroutine` <sup>\[3\]</sup>
+- `-lboost_context` <sup>\[3\]</sup>
+- `-lboost_thread` <sup>\[3\]</sup>
 - `-lboost_system`
 - `-lpthread` (for GCC)
 
-<sup>†</sup> These are only needed if you're using the coroutine-based client API.
+\[1\] Only needed if you're using the `wamp::Msgpack` codec.  
+\[2\] Only needed if you're using the `wamp::Json` codec.  
+\[3\] These are only needed if you're using the coroutine-based client API.
