@@ -27,15 +27,17 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
     // Call a remote procedure that takes no arguments
     Result result = session->call(Rpc("getElapsed"), yield);
     int elapsed = 0;
-    result.convertTo(elapsed); // Will throw error::Conversion if conversion fails
+    result.convertTo(elapsed); // Will throw error::Conversion
+                               // if conversion fails
     std::cout << "The elapsed number of seconds is " << elapsed << "\n";
 
     // Call a remote procedure that takes two positional arguments
     auto sum = session->call(Rpc("add").withArgs({12, 34}), yield);
     std::cout << "12 + 34 is " << sum[0] << "\n";
 
-    // Call a remote procedure that takes a single keyword argument and does
-    // not return any result. Also enable the `disclose_me` advanced feature.
+    // Call a remote procedure that takes a single keyword argument and
+    // does not return any result. Also enable the `disclose_me`
+    // advanced feature.
     session->call( Rpc("setProperties").withKwargs({{"name", "John"}})
                                        .withDiscloseMe(),
                    yield );
@@ -215,7 +217,8 @@ int main()
         }  // When the 'delegate' object leaves this scope, its
            // ScopedRegisration member gets destroyed. This will
            // automatically unregister the regisration, thereby avoiding
-           // further member function calls on the deleted 'delegate' object.
+           // further member function calls on the deleted 'delegate'
+           // object.
     });
     iosvc.run();
 }

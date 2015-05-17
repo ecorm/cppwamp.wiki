@@ -54,8 +54,8 @@ auto tcp = connector<Json>(
      )
 );
 
-// Create a `Session` object which shall later use the above connector when
-// establishing a transport connection.
+// Create a `Session` object which shall later use the above connector
+// when establishing a transport connection.
 auto session = Session::create(tcp);
 ```
 
@@ -68,9 +68,9 @@ Creating a Unix Domain Socket Connector with the Msgpack codec
 #include <cppwamp/uds.hpp>
 using namespace wamp;
 
-AsioService iosvc;         // AsioService is an alias to boost::asio::io_service
+AsioService iosvc; // AsioService is an alias to boost::asio::io_service
 auto uds = connector<Msgpack>(
-    iosvc,                 // The I/O service to use for asynchronous operations
+    iosvc,                 // I/O service to use for asynchronous operations
     UdsPath("path/to/uds") // Path name of the Unix domain socket
 );
 

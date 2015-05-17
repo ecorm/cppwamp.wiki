@@ -71,8 +71,8 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
         // Interact with the WAMP session
     }
 
-    auto reason = session->leave(yield); // returns the Reason URI and other
-                                         // details from the router's
+    auto reason = session->leave(yield); // returns the Reason URI and
+                                         // other details from the router's
                                          // GOODBYE message
     session->disconnect(); // non-blocking
 });
@@ -93,8 +93,9 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
         // Interact with the WAMP session
     }
 
-    // The session reference count will drop to zero when this lambda function
-    // exits. The session destructor will then terminate the connection.
+    // The session reference count will drop to zero when this lambda
+    // function exits. The session destructor will then terminate the
+    // connection.
 });
 ```
 

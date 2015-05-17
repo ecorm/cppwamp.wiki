@@ -22,12 +22,14 @@ auto tcp = connector<Json>(iosvc, TcpHost("localhost", 8001));
 
 auto session = Session::create(tcp);
 
-// Asynchronously connect to the router, using a lambda function for the handler
+// Asynchronously connect to the router, using a lambda function for
+// the handler
 session->connect( [](AsyncResult<size_t> result)
 {
     // Obtain the result of the connect operation, which is the index of
     // the connector used to establish the transport connection.
-    // AsyncResult::get throws an error::Session exception if the operation failed.
+    // AsyncResult::get throws an error::Session exception if the
+    // operation failed.
     size_t index = result.get();
 });
 

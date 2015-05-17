@@ -163,7 +163,8 @@ int main()
         }  // When the 'observer' object leaves this scope, its
            // ScopedSubscription member gets destroyed. This will
            // automatically unsubscribe the subscription, thereby avoiding
-           // further member function calls on the deleted 'observer' object.
+           // further member function calls on the deleted 'observer'
+           // object.
     });
     iosvc.run();
 }
