@@ -32,7 +32,7 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
     std::cout << "The elapsed number of seconds is " << elapsed << "\n";
 
     // Call a remote procedure that takes two positional arguments
-    auto sum = session->call(Rpc("add").withArgs({12, 34}), yield);
+    auto sum = session->call(Rpc("add").withArgs(12, 34), yield);
     std::cout << "12 + 34 is " << sum[0] << "\n";
 
     // Call a remote procedure that takes a single keyword argument and
@@ -149,7 +149,7 @@ Outcome addToCart(Invocation inv)
     {
         // Send an ERROR back to caller
         return Error("wamp.error.invalid_argument")
-                     .withArgs({"expected [String, Int] arguments"}) );
+                     .withArgs("expected [String, Int] arguments") );
     }
 
     // Process invocation...
@@ -172,7 +172,7 @@ Outcome addToCart(Invocation inv)
     {
         // Send an ERROR back to caller
         throw Error("wamp.error.invalid_argument")
-                     .withArgs({"expected [String, Int] arguments"}) );
+                     .withArgs("expected [String, Int] arguments") );
     }
 
     // Process invocation...

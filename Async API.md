@@ -90,3 +90,7 @@ private:
 ```
 
 With this asynchronous style of programming, it is not immediately obvious how the program control flows. The coroutine-based API is therefore useful in implementing asynchronous logic in a more synchronous, sequential manner.
+
+* * *
+
+Next: [Custom Variant Conversions](./Conversions)

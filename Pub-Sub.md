@@ -26,7 +26,7 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
     session->publish(Pub("topic"));
 
     // Publish a publication with two positional arguments
-    session->publish(Pub("topic").withArgs({12, "foo"}), yield);
+    session->publish(Pub("topic").withArgs(12, "foo"), yield);
 
     // Publish a publication with a single keyword argument.
     // Also enable the `disclose_me` advanced feature.
@@ -38,7 +38,7 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 The above uses a non-blocking publish, which enqueues the publication for transmission. If you need to obtain the publication ID of a published event, then you need to use the "blocking" version that takes a yield context:
 
 ```c++
-PublicationId pid = session->publish(Pub("topic").withArgs({12, "foo"}),
+PublicationId pid = session->publish(Pub("topic").withArgs(12, "foo"),
                                      yield);
 ```
 
