@@ -26,7 +26,7 @@ struct Person
     float weight;
 };
 
-template <typename TConverter& conv>
+template <typename TConverter>
 void convert(TConverter& conv, Person& p)
 {
     conv ("name",   p.name)
@@ -108,7 +108,7 @@ class Person
 {
 public:
     :::
-    template <typename TConverter& conv>
+    template <typename TConverter>
     void convert(TConverter& conv)
     {
         conv ("name",   name_)
@@ -133,7 +133,7 @@ public:
     :::
 
 private:
-    template <typename TConverter& conv>
+    template <typename TConverter>
     void convert(TConverter& conv)
     {
         conv ("name",   name_)
