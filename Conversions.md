@@ -78,9 +78,7 @@ struct Person
     float weight;
 };
 
-CPPWAMP_CONVERSION_SPLIT_FREE(Person)
-
-void convertFrom(FromVariantConverter& conv, Person& p)
+inline void convertFrom(FromVariantConverter& conv, Person& p)
 {
     conv ("name",   p.name)
          ("age",    p.age)
@@ -88,13 +86,15 @@ void convertFrom(FromVariantConverter& conv, Person& p)
     p.weight *= kgToLbsMultiplier;
 }
 
-void convertTo(ToVariantConverter& conv, const Person& p)
+inline void convertTo(ToVariantConverter& conv, const Person& p)
 {
     auto kg = p.weight * lbsToKgMultipler;
     conv ("name",   p.name)
          ("age",    p.age)
          ("weight", kg);
 }
+
+CPPWAMP_CONVERSION_SPLIT_FREE(Person)
 ```
 
 
@@ -152,9 +152,6 @@ private:
 Intrusive conversion can be split up by using the `CPPWAMP_CONVERSION_SPLIT_MEMBER` macro:
 
 ```c++
-class Person; // Forward declaration
-CPPWAMP_CONVERSION_SPLIT_MEMBER(Person)
-
 class Person
 {
 public:
@@ -183,6 +180,8 @@ private:
 
     friend class wamp::ConversionAccess;
 };
+
+CPPWAMP_CONVERSION_SPLIT_MEMBER(Person)
 ```
 
 Standard Library and Boost Types
