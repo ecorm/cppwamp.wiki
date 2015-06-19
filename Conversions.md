@@ -184,6 +184,32 @@ private:
 CPPWAMP_CONVERSION_SPLIT_MEMBER(Person)
 ```
 
+Converting Derived Types
+------------------------
+
+Your derived types can reuse the conversion facilities of their base type. To do this, simply cast `*this` to a base class reference and pass it to the converter. Then convert the additional members of your derived type.
+
+```c++
+class Employee : public Person
+{
+public:
+    :::
+
+private:
+    template <typename TConverter>
+    void convert(TConverter& conv)
+    {
+        conv (static_cast<Person&>(*this))
+             ("salary", salary_);
+    }
+
+    int salary_;
+
+    friend class wamp::ConversionAccess;
+};
+```
+
+
 Standard Library and Boost Types
 --------------------------------
 
