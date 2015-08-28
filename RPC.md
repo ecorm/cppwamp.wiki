@@ -112,6 +112,7 @@ Registration reg = session->enroll(Procedure("name"),
 where:
 - _StaticTypeList..._ is a parameter pack of static types
 - _slot_ has the signature:
+
    ```c++
    wamp::Outcome function(wamp::Invocation, StaticTypeList...)
    ```
