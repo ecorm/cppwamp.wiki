@@ -46,7 +46,7 @@ To run the unit tests and example program, you'll need a WAMP router that suppor
 To generate the reference documentation, you'll need [Doxygen][doxygen]. On Debian-based systems, it can be installed using
 
 ```bash
-sudo apt-get install doxygen
+sudo apt-get install graphviz doxygen
 ```
 
 [cmake]: http://www.cmake.org
