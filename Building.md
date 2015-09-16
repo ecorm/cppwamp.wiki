@@ -195,7 +195,6 @@ After you have built CppWAMP and its dependencies, you may use it in your progra
 - `-DCPPWAMP_COMPILED_LIB`
 - `-Ipath/to/cppwamp/cppwamp/include`
 - `-Ipath/to/cppwamp/ext/boost`
-- `-Ipath/to/cppwamp/ext/endian/include`
 - `-Ipath/to/cppwamp/ext/msgpack-c/include`
 - `-Ipath/to/cppwamp/ext/rapidjson/include`
 
