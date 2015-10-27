@@ -215,6 +215,29 @@ Outcome addToCart(Invocation inv)
 }
 ```
 
+Capturing an ERROR Response from the Caller
+-------------------------------------------
+
+When calling an RPC, `ERROR` messages returned by the caller can be captured via the `wamp::Rpc::captureError` option:
+
+```c++
+Error error;
+try
+{
+    session->call(Rpc("foo").withArgs(42)
+                            .captureError(error),
+                  yield);
+}
+catch (error::Failure& e)
+{
+    if (!error)
+    {
+        std::cout << "Got error URI: " << error.reason() << "\n"
+                  << "with args: " << error.args() << "\n";
+    }
+}
+```
+
 Scoped Registrations
 --------------------
 
