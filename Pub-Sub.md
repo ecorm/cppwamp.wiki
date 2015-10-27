@@ -95,7 +95,36 @@ sub.unsubscribe();
 Subscribing to Statically-Typed Events
 --------------------------------------
 
-Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the `unpackedEvent` template function can be used:
+Certain event handlers may expect a fixed number of statically-typed arguments. For these situations, the `basicEvent` template function can be used:
+```c++
+#include <cppwamp/unpacker.hpp>
+:::
+Subscription sub = subscribe(Topic("name"),
+                             basicEvent<StaticTypeList...>(slot),
+                             yield);
+```
+where:
+- _StaticTypeList..._ is a parameter pack of static types
+- _slot_ has the signature:
+   ```c++
+   void function(StaticTypeList...)
+   ```
+
+Example:
+```c++
+void onSensorSampled(float value)
+{
+    std::cout << "Sensor sample value: " << value << "\n";
+}
+
+// Within coroutine
+session->subscribe(Topic("sensorSampled"),
+                   basicEvent<float>(&onSensorSampled), yield);
+//                            ^^^^^
+//         Note that this type matches the one in onSensorSampled
+```
+
+When a statically-typed event handler needs the `wamp::Event` object, the `unpackedEvent` template function can be used instead:
 ```c++
 #include <cppwamp/unpacker.hpp>
 :::
@@ -115,6 +144,7 @@ Example:
 void onSensorSampled(Event event, float value)
 {
     std::cout << "Sensor sample value: " << value << "\n";
+    std::cout << "Publication ID: " << event.pubId() << "\n";
 }
 
 // Within coroutine
