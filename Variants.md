@@ -14,6 +14,7 @@ Variants can hold any of the following value types:
 - `UInt`: unsigned integer (64-bit)
 - `Real`: floating point number (double precision)
 - `String` : only UTF-8 encoded strings are currently supported
+- `Blob` : A binary object represented as an array of bytes
 - `Array` : dynamically-sized lists of variants
 - `Object` : dictionaries having string keys and variant values
 
@@ -126,6 +127,21 @@ std::cout << v.size() << "\n"; // Prints 1
 v["key"] = 123;                // Assigns integer 123 to member "key"
 std::cout << v["key"] << "\n"; // Prints 123
 ```
+
+Binary Objects (BLOBs)
+----------------------
+
+Variants may also contain arbitrary binary objects. Such binary objects must be stored in `wamp::Blob`, which is simply a wrapper around `std::vector<uint8_t>`.
+
+```
+Variant v;
+v = Blob{0x12, 0x34, 0x56}; // Assign a binary object of 3 bytes
+for (auto byte: v.as<Blob>().data()) // Access byte data vector
+    std::cout << byte << " ";
+std::cout << "\n";
+```
+
+When transmitted using JSON serialization, `Blob`s are encoded as Base64 strings. For MsgPack, they are encoded in `bin` format.
 
 Using Variants as Optional Values
 ---------------------------------
