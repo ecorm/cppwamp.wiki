@@ -101,7 +101,39 @@ reg.unregister();
 Registering Statically-Typed Procedures
 ---------------------------------------
 
-Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the `unpackedRpc` template function can be used:
+Certain remote procedures may expect a fixed number of statically-typed arguments. For these situations, the `basicRpc` template function can be used:
+```c++
+#include <cppwamp/unpacker.hpp>
+:::
+Registration reg = session->enroll(Procedure("name"),
+                                   basicRpc<ReturnType, StaticTypeList...>(slot),
+                                   yield);
+```
+where:
+- _ReturnType_ is the type returned by the RPC (may be `void`)
+- _StaticTypeList..._ is a parameter pack of static types
+- _slot_ has the signature:
+
+   ```c++
+   ReturnType function(StaticTypeList...)
+   ```
+
+Example:
+```c++
+float sum(float x, float y)
+{
+    return x + y;
+}
+
+// Within coroutine
+session->enroll(Procedure("sum"),
+                basicRpc<float, float, float>(&sum), yield);
+//                       ^^^^^^^^^^^^^^^^^^^
+//  Note that these types match the ones in the `sum` signature
+//  (return type + parameters).
+```
+
+If the `wamp::Invocation` object is required within a statically-typed RPC, or if the RPC must return a `wamp::Outcome`, then the `unpackedRpc` template function can be used instead:
 ```c++
 #include <cppwamp/unpacker.hpp>
 :::
