@@ -219,4 +219,6 @@ Supported Type       | Corresponding Variant type       | Converters provided in
 -------------------- | -------------------------------- | -----------------------------------
 `std::tuple`         | `Array`                          | `<cppwamp/types/tuple.hpp>`
 `std::unordered_map` | `Object`                         | `<cppwamp/types/unorderedmap.hpp>`
+`std::set`           | `Array`                          | `<cppwamp/types/set.hpp>`
+`std::unordered_set` | `Array`                          | `<cppwamp/types/unordered_set.hpp>`
 `boost::optional<T>` | `Null`, or type dependent on `T` | `<cppwamp/types/boostoptional.hpp>`
