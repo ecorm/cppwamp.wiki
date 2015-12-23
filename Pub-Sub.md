@@ -20,7 +20,7 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
     auto session = CoroSession<>::create(tcp);
     session->connect(yield);
-    session->join("somerealm", yield);
+    session->join(iosvc, "somerealm", yield);
 
     // Publish a publication with no arguments
     session->publish(Pub("topic"));
@@ -154,6 +154,26 @@ session->subscribe(Topic("sensorSampled"),
 //         Note that this type matches the one in onSensorSampled
 //         (following the Event parameter)
 ```
+
+
+Registering Coroutine Event Handlers
+------------------------------------
+
+If the event handler must perform it's work in an asynchronous fashion within the context of a coroutine, then `wamp::basicCoroEvent` or `wamp::unpackedCoroEvent` may be used:
+
+```c++
+void sensorSampled(float value, boost::asio::yield_context yield)
+{
+    // Perform asynchronous operation within event handler
+    session->call(Rpc("log.append").withArgs(value), yield);
+}
+
+// Within coroutine
+session->subscribe(Topic("sensor_sampled"),
+                   basicCoroEvent<float>(&sensorSampled),
+                   yield);
+```
+
 
 Scoped Subscriptions
 --------------------
