@@ -17,10 +17,10 @@ The following example shows how to establish a connection using the asynchronous
 #include <cppwamp/tcp.hpp>
 using namespace wamp;
 
-IoService iosvc;
+AsioService iosvc;
 auto tcp = connector<Json>(iosvc, TcpHost("localhost", 8001));
 
-auto session = Session::create(tcp);
+auto session = Session::create(iosvc, tcp);
 
 // Asynchronously connect to the router, using a lambda function for
 // the handler
