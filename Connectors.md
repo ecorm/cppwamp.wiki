@@ -14,17 +14,6 @@ Connector factory                          | Declared in         | For Transport
 `connector<TCodec>(AsioService&, TcpHost)` | `<cppwamp/tcp.hpp>` | TCP raw socket
 `connector<TCodec>(AsioService&, UdsPath)` | `<cppwamp/uds.hpp>` | Unix domain socket
 
-The above connectors support raw socket handshaking, introduced in [version e2c4e57][e2c4e57] of the advanced WAMP specification.
-
-[e2c4e57]: https://github.com/tavendo/WAMP/commit/e2c4e5775d89fa6d991eb2e138e2f42ca2469fa8
-
-For WAMP routers that do not yet support handshaking, alternate connectors are available:
-
-Connector factory                                | Declared in         | For Transport
------------------------------------------------- | ------------------- | -----------
-`legacyConnector<TCodec>(AsioService&, TcpHost)` | `<cppwamp/tcp.hpp>` | Legacy TCP raw socket
-`legacyConnector<TCodec>(AsioService&, UdsPath)` | `<cppwamp/uds.hpp>` | Legacy Unix domain socket
-
 When creating a connector, you must specify which codec class (aka serializer) to use for encoding WAMP messages. The following codecs are currently supported:
 
 Codec   | Codec class     | Declared in
