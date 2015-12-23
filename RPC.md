@@ -20,7 +20,7 @@ The `call` operation is used to call remote procedures. It takes an `Rpc` object
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create({tcpJson, tcpPack});
+    auto session = CoroSession<>::create(iosvc, {tcpJson, tcpPack});
     session->connect(yield);
     session->join("somerealm", yield);
 
@@ -162,6 +162,25 @@ session->enroll(Procedure("sum"),
 //                          ^^^^^^^^^^^^
 //  Note that these types match the ones in the `sum` signature
 //  (following the Invocation parameter).
+```
+
+Registering Coroutine Procedures
+--------------------------------
+
+If the remote procedure must perform it's work in an asynchronous fashion within the context of a coroutine, then `wamp::basicCoroRpc` or `wamp::unpackedCoroRpc` may be used:
+
+```c++
+std::string getName(std::string id, boost::asio::yield_context yield)
+{
+    // Perform asynchronous operation within RPC handler
+    auto result = session->call(Rpc("db.lookup").withArgs(id), yield);
+    return result.kwargs["name"];
+}
+
+// Within coroutine
+session->enroll(Procedure("getName"),
+                basicCoroRpc<std::string, std::string>(&getName),
+                yield);
 ```
 
 Returning an ERROR Response to the Callee
