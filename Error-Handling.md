@@ -21,7 +21,7 @@ auto tcp = TcpConnector::create<Json>(iosvc, {"localhost", 8001});
 
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create(tcp);
+    auto session = CoroSession<>::create(iosvc, tcp);
     try
     {
         session->connect(yield);
@@ -69,7 +69,7 @@ If you prefer that operations return error codes instead of throwing exceptions,
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create(tcp);
+    auto session = CoroSession<>::create(iosvc, tcp);
     std::error_code ec;
     session->connect(yield, &ec);
     if (ec)
