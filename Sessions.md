@@ -24,7 +24,7 @@ auto tcpJson = connector<Json>(iosvc, TcpHost("localhost", 8001));
 auto tcpPack = connector<Msgpack>(iosvc, TcpHost("localhost", 8001));
 
 // Create the Session object:
-auto session = CoroSession<>::create({tcpJson, tcpPack});
+auto session = CoroSession<>::create(iosvc, {tcpJson, tcpPack});
 ```
 
 Connecting and Joining
@@ -32,8 +32,7 @@ Connecting and Joining
 
 After the session object is created, the `connect` operation is used to establish a transport connection to a WAMP router. The `join` operation is then used to join a WAMP realm on the router.
 
-All "blocking" operations of `CoroSession` must be executed within the context of a coroutine. Coroutines are initiated via `boost::asio::spawn`. For any `CoroSession` operation that needs to "block" until completion, a _yield
-context_ must be provided. The following example shows how to spawn a coroutine, and how a yield context is passed to the `connect` and `join` operations.
+All "blocking" operations of `CoroSession` must be executed within the context of a coroutine. Coroutines are initiated via `boost::asio::spawn`. For any `CoroSession` operation that needs to "block" until completion, a _yield context_ must be provided. The following example shows how to spawn a coroutine, and how a yield context is passed to the `connect` and `join` operations.
 
 ```c++
 AsioService iosvc;
@@ -42,7 +41,7 @@ auto tcpPack = connector<Msgpack>(iosvc, TcpHost("localhost", 8001));
 
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create({tcpJson, tcpPack});
+    auto session = CoroSession<>::create(iosvc, {tcpJson, tcpPack});
     session->connect(yield);
     auto sessionInfo = session->join("somerealm", yield);
     // etc.
@@ -62,7 +61,7 @@ To gracefully end a WAMP session, the `leave` and `disconnect` operations are us
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create({tcpJson, tcpPack});
+    auto session = CoroSession<>::create(iosvc, {tcpJson, tcpPack});
     session->connect(yield);
     session->join("somerealm", yield);
 
@@ -78,13 +77,12 @@ boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 });
 ```
 
-To abruptly end a WAMP session, you can skip the `leave` operation and just `disconnect`. This may be useful when handling error conditions. Alternatively, you can let the session `shared_ptr` reference drop to zero, and the session
-will abruptly terminate the connection in its destructor:
+To abruptly end a WAMP session, you can skip the `leave` operation and just `disconnect`. This may be useful when handling error conditions. Alternatively, you can let the session `shared_ptr` reference drop to zero, and the session will abruptly terminate the connection in its destructor:
 
 ```c++
 boost::asio::spawn(iosvc, [&](boost::asio::yield_context yield)
 {
-    auto session = CoroSession<>::create({tcpJson, tcpPack});
+    auto session = CoroSession<>::create(iosvc, {tcpJson, tcpPack});
     session->connect(yield);
     session->join("somerealm", yield);
 
