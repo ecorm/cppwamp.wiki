@@ -1,13 +1,8 @@
 CppWAMP Wiki
 ============
 
-Installation
--------------
-- [Using as a Header-Only Library](./Header-Only-Use)
-- [Building Library, Unit Tests, and Examples](./Building)
-
-Documentation
--------------
-- [Tutorial](./Tutorial)
-- [Reference Documentation](http://ecorm.github.io/cppwamp/doc/index.html)
-
+- [Reference Documentation](http://ecorm.github.io/cppwamp/)
+- Installation directions are now in the repository's
+[README](https://github.com/ecorm/cppwamp#readme) file.
+- Tutorials are now in the [Doxygen documentation]
+(http://ecorm.github.io/cppwamp/_tutorial.html).
